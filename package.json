@@ -75,7 +75,7 @@
     "typescript": "6.0.3",
     "vitest": "4.1.12",
     "oxfmt": "0.79.0",
-    "oxlint": "1.94.0"
+    "oxlint": "1.96.0"
   },
   "scripts": {
     "build": "ray build -e dist",
