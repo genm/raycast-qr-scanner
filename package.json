@@ -31,7 +31,7 @@
     "Windows"
   ],
   "engines": {
-    "node": "^26.13.1"
+    "node": "^26.14.0"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
@@ -58,24 +58,24 @@
     }
   ],
   "dependencies": {
-    "@raycast/api": "2.13.1",
+    "@raycast/api": "2.15.1",
     "@raycast/utils": "2.3.3",
     "jsqr": "1.4.0",
     "pngjs": "7.0.0"
   },
   "devDependencies": {
     "@raycast/eslint-config": "2.2.0",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "@types/pngjs": "6.0.5",
     "@types/qrcode": "1.5.6",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.3",
     "eslint": "10.15.0",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
     "prettier": "3.10.1",
     "qrcode": "1.5.4",
     "typescript": "6.0.3",
-    "vitest": "4.1.12",
-    "oxfmt": "0.79.0",
-    "oxlint": "1.94.0"
+    "vitest": "5.1.2"
   },
   "scripts": {
     "build": "ray build -e dist",
