@@ -1,19 +1,16 @@
 import jsQR, { QRCode } from "jsqr";
 import { PNG } from "pngjs";
 
-const MAX_DECODED_CODES = 64;
+const MAX_DECODE_ATTEMPTS = 64;
 
 export async function decodeQRImage(pngData: Buffer): Promise<string[]> {
   const image = PNG.sync.read(pngData);
   const pixels = Uint8ClampedArray.from(image.data);
   const values: string[] = [];
 
-  let iterations = 0;
-  for (
-    let code = jsQR(pixels, image.width, image.height);
-    code && iterations < MAX_DECODED_CODES;
-    iterations += 1, code = jsQR(pixels, image.width, image.height)
-  ) {
+  for (let attempt = 0; attempt < MAX_DECODE_ATTEMPTS; attempt += 1) {
+    const code = jsQR(pixels, image.width, image.height);
+    if (!code) break;
     if (!values.includes(code.data)) values.push(code.data);
     eraseDetectedCode(pixels, image.width, image.height, code);
   }
@@ -35,7 +32,7 @@ function eraseDetectedCode(pixels: Uint8ClampedArray, width: number, height: num
 
   if (minX > maxX || minY > maxY) return;
 
-  // Removing a decoded region lets jsQR find additional codes without imposing a result-count limit.
+  // Removing a decoded region lets jsQR find additional codes.
   for (let y = minY; y <= maxY; y += 1) {
     for (let x = minX; x <= maxX; x += 1) {
       const offset = (y * width + x) * 4;
