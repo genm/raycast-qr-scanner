@@ -18,10 +18,70 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  scope:
+    name: Determine Swift scan scope
+    # Keep all scans for forks, pushes, scheduled, and manual runs.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      swift: ${{ steps.paths.outputs.swift }}
+    steps:
+      - name: Check out source history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Identify TypeScript and prose-only changes
+        id: paths
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 - <<'PYTHON'
+          import os
+          import re
+          import subprocess
+
+          # Read Git directly to avoid truncated changed-file lists. Renames
+          # appear as deletions plus additions; neither deletions nor special
+          # file modes qualify. Uncertain results keep Swift enabled.
+          base = os.environ["BASE_SHA"]
+          head = os.environ["HEAD_SHA"]
+          sha = re.compile(r"[0-9a-f]{40}")
+          if not sha.fullmatch(base) or not sha.fullmatch(head):
+              raise ValueError("Could not identify exact pull request diff")
+          fields = subprocess.check_output(
+              ["git", "diff", "--raw", "--no-abbrev", "-z", "--no-renames", f"{base}...{head}", "--"]
+          ).split(b"\0")
+          records = fields[:-1]
+          regular_edit = re.compile(rb":(?:000000|100644) 100644 [0-9a-f]{40} [0-9a-f]{40} [AM]")
+          ts_source = re.compile(rb"src/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.tsx?")
+          prose = {b"README.md", b"docs/architecture.md", b"docs/cli.md", b"docs/testing.md", b"docs/troubleshooting.md"}
+          narrow = (
+              fields[-1] == b""
+              and 0 < len(records) <= 2000
+              and len(records) % 2 == 0
+              and all(
+                  regular_edit.fullmatch(meta) and (path in prose or ts_source.fullmatch(path))
+                  for meta, path in zip(records[::2], records[1::2])
+              )
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"swift={'false' if narrow else 'true'}\n")
+          PYTHON
+
   analyze:
+    needs: scope
+    # A missing or failed classifier must not suppress analysis.
+    if: ${{ !cancelled() }}
     name: Analyze (${{ matrix.language }})
-    runs-on: ${{ matrix.runner }}
+    # An unaffected Swift leg only emits its summary; do not allocate a Mac.
+    runs-on: ${{ matrix.language == 'swift' && needs.scope.result == 'success' && needs.scope.outputs.swift == 'false' && 'ubuntu-24.04' || matrix.runner }}
     timeout-minutes: ${{ matrix.timeout }}
+    env:
+      RUN_ANALYSIS: ${{ matrix.language != 'swift' || needs.scope.result != 'success' || needs.scope.outputs.swift != 'false' }}
     permissions:
       contents: read
       security-events: write
@@ -47,23 +107,28 @@ jobs:
             build-mode: manual
 
     steps:
+      - name: Report unaffected Swift analysis
+        if: env.RUN_ANALYSIS != 'true'
+        run: echo "Swift bridge and CLI sources and build inputs were unaffected."
       - name: Check out source
+        if: env.RUN_ANALYSIS == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Select Xcode 16.4
-        if: matrix.language == 'swift'
+        if: env.RUN_ANALYSIS == 'true' && matrix.language == 'swift'
         run: sudo xcode-select -s /Applications/Xcode_16.4.app
 
       - name: Initialize CodeQL
+        if: env.RUN_ANALYSIS == 'true'
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
 
       - name: Build Swift targets for CodeQL
-        if: matrix.language == 'swift'
+        if: env.RUN_ANALYSIS == 'true' && matrix.language == 'swift'
         run: |
           # CodeQL needs compiler-visible Swift sources, not Raycast packaging.
           # CI still runs `npm run build` to validate the Store build separately.
@@ -71,6 +136,7 @@ jobs:
           swift build --package-path cli
 
       - name: Perform CodeQL Analysis
+        if: env.RUN_ANALYSIS == 'true'
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: "/language:${{ matrix.language }}"
