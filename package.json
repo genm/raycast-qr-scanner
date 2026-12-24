@@ -71,7 +71,7 @@
     "@types/react": "19.3.4",
     "eslint": "10.17.0",
     "oxfmt": "0.84.0",
-    "oxlint": "1.98.0",
+    "oxlint": "1.99.0",
     "prettier": "3.10.3",
     "qrcode": "1.5.4",
     "typescript": "6.0.3",
