@@ -20,7 +20,7 @@ Judge the run from those result files and the command exit status. A timeout, mi
 
 ## JavaScript and TypeScript tooling
 
-Oxlint `1.87.0` and Oxfmt `0.72.0` are pinned in `package.json` and `package-lock.json` (versions checked against npm on 2026-10-07). Oxlint is the primary general linter, with the `eslint`, `typescript`, `unicorn`, and `oxc` plugins plus `react` and `vitest` for this extension's TSX and tests. The `correctness` and `suspicious` rule categories are errors. `react/react-in-jsx-scope` is disabled because `tsconfig.json` uses the automatic `react-jsx` runtime. `unicorn/no-array-sort` is disabled because the only current call sorts a fresh local `readdir()` result, so it does not mutate shared state. Run `npm run lint:oxc` directly for this path.
+Oxlint and Oxfmt are pinned to exact versions in `package.json` and `package-lock.json`. Oxlint is the primary general linter, with the `eslint`, `typescript`, `unicorn`, and `oxc` plugins plus `react` and `vitest` for this extension's TSX and tests. The `correctness` and `suspicious` rule categories are errors. `react/react-in-jsx-scope` is disabled because `tsconfig.json` uses the automatic `react-jsx` runtime. `unicorn/no-array-sort` is disabled because the only current call sorts a fresh local `readdir()` result, so it does not mutate shared state. Run `npm run lint:oxc` directly for this path.
 
 `npm run lint:raycast` preserves `ray lint`, which validates the extension manifest and assets and runs the Raycast ESLint configuration and plugin rules. It also runs the ESLint and Prettier checks expected by the Raycast CLI. `npm run lint` runs Oxlint first, then this Raycast route; `npm run check` includes the same full lint command. Keeping the Raycast route preserves project-specific checks that Oxlint does not provide.
 
@@ -49,7 +49,7 @@ CLI adapter tests inject a scanner instead of accessing real protected resources
 
 The distance ratios are test inputs, not promised camera limits. Real recognition also depends on focus, lighting, contrast, perspective, damage, and camera characteristics.
 
-GitHub Actions installs the npm version declared by `packageManager` and performs a clean `npm ci` on both platforms. The macOS job runs the same `npm run check` command on `macos-15` with Xcode 16.4. A Windows job separately checks the development-toolchain and error contracts, types, lint, TypeScript tests, and production dependency audit without trying to compile the macOS Swift package. Failed machine-readable test results are uploaded for three days; successful runs do not upload them.
+GitHub Actions installs the npm version declared by `packageManager` and performs a clean `npm ci` on both platforms. The macOS job runs the same `npm run check` command on `macos-15` with Xcode 16.4. A Windows job separately checks the development-toolchain and error contracts, types, formatting, lint, TypeScript tests, and production dependency audit without trying to compile the macOS Swift package. Swift tests and the extension build therefore run on macOS only. `npm run check:toolchain` fails if either job stops running the format check. Failed machine-readable test results are uploaded for three days; successful runs do not upload them.
 
 The TypeScript matrix generates real PNG QR fixtures, including two distinct QR codes in one image and a QR-free image. It exercises the production PNG-to-RGBA and local decoding path used by every Windows source.
 
