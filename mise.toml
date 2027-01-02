@@ -3,7 +3,7 @@ idiomatic_version_file_enable_tools = ["node"]
 
 [tools]
 actionlint = "1.7.12"
-"npm:npm" = "11.21.3"
+"npm:npm" = "12.2.3"
 shellcheck = "0.12.0"
 
 [tasks.setup]
