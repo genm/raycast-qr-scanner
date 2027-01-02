@@ -38,7 +38,7 @@ jobs:
         run: npm ci
 
       - name: Check Windows adapter and shared UI
-        run: npm run check:toolchain && npm run check:error-contract && npm run typecheck && npm run lint && npm test && npm run audit:dependencies
+        run: npm run check:toolchain && npm run check:error-contract && npm run typecheck && npm run format:check && npm run lint && npm test && npm run audit:dependencies
 
       - name: Preserve failed test results
         if: failure()
@@ -88,23 +88,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check native error contract
-        run: npm run check:error-contract
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Test TypeScript
-        run: npm test
-
-      - name: Test Swift
-        run: npm run test:swift
-
-      - name: Build extension
-        run: npm run build
-
-      - name: Audit production dependencies
-        run: npm run audit:dependencies
+      # Run the same gate as local development so a check added to `npm run check` cannot be skipped here.
+      - name: Check
+        run: npm run check
 
       - name: Preserve failed test results
         if: failure()

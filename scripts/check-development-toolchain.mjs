@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 
-const [packagePath = "package.json", nodeVersionPath = ".node-version", misePath = "mise.toml", npmrcPath = ".npmrc"] =
-  process.argv.slice(2);
+const [
+  packagePath = "package.json",
+  nodeVersionPath = ".node-version",
+  misePath = "mise.toml",
+  npmrcPath = ".npmrc",
+  ciWorkflowPath = ".github/workflows/ci.yml",
+] = process.argv.slice(2);
 const packageJson = JSON.parse(readFileSync(packagePath, "utf8"));
 const nodeVersion = readFileSync(nodeVersionPath, "utf8").trim();
 const miseConfig = readFileSync(misePath, "utf8");
@@ -11,6 +16,19 @@ const npmrc = new Set(
     .map((line) => line.trim())
     .filter(Boolean),
 );
+
+const ciWorkflow = readFileSync(ciWorkflowPath, "utf8").split(/\r?\n/);
+
+// True when a `run:` line of the given CI job calls the npm script.
+function jobRunsScript(jobId, script) {
+  const start = ciWorkflow.indexOf(`  ${jobId}:`);
+  if (start === -1) return false;
+  const end = ciWorkflow.findIndex((line, index) => index > start && /^ {0,2}[^ #]/.test(line));
+  const call = new RegExp(`npm run ${script}(?![\\w:-])`);
+  return ciWorkflow
+    .slice(start, end === -1 ? undefined : end)
+    .some((line) => /^\s+(?:- )?run:/.test(line) && call.test(line));
+}
 
 const declaredNpm = /^npm@(?<version>\d+\.\d+\.\d+)$/.exec(packageJson.packageManager);
 const miseNpm = /^"npm:npm"\s*=\s*"(?<version>\d+\.\d+\.\d+)"$/m.exec(miseConfig);
@@ -29,6 +47,16 @@ if (!miseNpm || miseNpm.groups.version !== declaredNpm?.groups.version) {
 }
 if (missingNpmrc.length > 0) {
   errors.push(`.npmrc is missing required settings: ${missingNpmrc.join(", ")}`);
+}
+
+if (!/npm run format:check(?![\w:-])/.test(packageJson.scripts?.check ?? "")) {
+  errors.push("the check script must run format:check");
+}
+if (!jobRunsScript("check", "check")) {
+  errors.push('the macOS CI job "check" must run "npm run check"');
+}
+if (!jobRunsScript("windows", "format:check")) {
+  errors.push('the Windows CI job "windows" must run "npm run format:check"');
 }
 
 if (errors.length > 0) {
