@@ -52,6 +52,11 @@ if (missingNpmrc.length > 0) {
 if (!/npm run format:check(?![\w:-])/.test(packageJson.scripts?.check ?? "")) {
   errors.push("the check script must run format:check");
 }
+// npm runs scripts through cmd.exe on Windows, which passes single quotes to the tool as part of the pattern.
+const singleQuoted = ["format", "format:check"].filter((name) => packageJson.scripts?.[name]?.includes("'"));
+if (singleQuoted.length > 0) {
+  errors.push(`scripts must quote patterns with double quotes for Windows: ${singleQuoted.join(", ")}`);
+}
 if (!jobRunsScript("check", "check")) {
   errors.push('the macOS CI job "check" must run "npm run check"');
 }
