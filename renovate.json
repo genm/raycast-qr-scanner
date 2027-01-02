@@ -18,6 +18,11 @@
       "description": "Open major updates only after approval in the dependency dashboard",
       "matchUpdateTypes": ["major"],
       "dependencyDashboardApproval": true
+    },
+    {
+      "description": "npm is pinned in both package.json and mise.toml; check:toolchain fails unless both move together",
+      "matchDepNames": ["npm", "npm:npm"],
+      "groupName": "npm"
     }
   ]
 }
